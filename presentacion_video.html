@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presentación — Persistencia Políglota con Agentes de IA</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --pink: #f472b6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 15%, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Barra superior */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 28px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      background: rgba(11, 17, 32, 0.75);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      color: var(--muted);
+      z-index: 10;
+    }
+
+    .topbar .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.active { background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent); }
+
+    .timer {
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ok);
+    }
+
+    /* Contenedor de slides */
+    main {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 48px 72px;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1120px;
+      animation: fadeIn 0.28s ease-out;
+    }
+    .slide.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .kicker {
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(34px, 4.5vw, 54px);
+      line-height: 1.1;
+      font-weight: 800;
+      margin-bottom: 16px;
+      background: linear-gradient(120deg, #ffffff 30%, #7dd3fc 80%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: clamp(26px, 3vw, 38px);
+      font-weight: 700;
+      margin-bottom: 18px;
+      color: #ffffff;
+    }
+
+    p.lead {
+      font-size: 19px;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 820px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 26px;
+    }
+
+    .badge {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+    .badge.highlight { border-color: rgba(56, 189, 248, 0.5); color: var(--accent); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h3 {
+      font-size: 17px;
+      margin-bottom: 8px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p, .card li {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .card ul { padding-left: 18px; margin-top: 6px; }
+    .card li { margin-bottom: 5px; }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+    .tag.ok { background: rgba(52, 211, 153, 0.15); color: var(--ok); }
+    .tag.warn { background: rgba(251, 191, 36, 0.15); color: var(--warn); }
+    .tag.pink { background: rgba(244, 114, 182, 0.15); color: var(--pink); }
+
+    /* Fases */
+    .phases {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .phase-box {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .phase-box:nth-child(2) { border-top-color: var(--accent-2); }
+    .phase-box:nth-child(3) { border-top-color: var(--ok); }
+    .phase-box:nth-child(4) { border-top-color: #22c55e; }
+    .phase-box:nth-child(5) { border-top-color: var(--warn); }
+    .phase-box:nth-child(6) { border-top-color: var(--pink); }
+
+    .phase-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .phase-box h4 {
+      font-size: 16px;
+      margin: 4px 0 6px;
+      color: #fff;
+    }
+
+    .phase-box p {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Tabla comparativa */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      background: rgba(17, 24, 39, 0.9);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    th, td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    th {
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    td { color: #e2e8f0; }
+
+    /* Notas del presentador */
+    .notes-drawer {
+      position: fixed;
+      left: 24px;
+      right: 24px;
+      bottom: 64px;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: none;
+      z-index: 20;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    }
+    .notes-drawer.visible { display: block; }
+    .notes-drawer .notes-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .notes-drawer p {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    /* Barra inferior */
+    .bottombar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 17, 32, 0.85);
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      flex: 1;
+      max-width: 420px;
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0 20px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    code {
+      font-family: "Cascadia Code", Consolas, monospace;
+      background: rgba(30, 41, 59, 0.9);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #7dd3fc;
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4, .phases { grid-template-columns: 1fr; }
+      main { padding: 18px 20px 72px; overflow-y: auto; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Bases de Datos II · Proyecto Final</span>
+    </div>
+    <div class="controls">
+      <span class="timer" id="timerDisplay" title="Pulsa T para iniciar/pausar">00:00 / 04:30</span>
+      <button class="btn" id="btnTimer" onclick="toggleTimer()">▶ Cronómetro (T)</button>
+      <button class="btn" id="btnNotes" onclick="toggleNotes()">🎙️ Guion (N)</button>
+      <button class="btn" onclick="toggleFullscreen()">⛶ Pantalla Completa (F)</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- SLIDE 1 -->
+    <section class="slide active" data-notes="[0:00 - 0:25] ¡Hola! Hoy presentamos nuestro Proyecto Final de Bases de Datos II: un Orquestador de Persistencia Políglota con Agentes de IA. La idea es simple pero poderosa: partimos de un script SQL (MySQL o PostgreSQL) incluso con errores de sintaxis, lo reparamos automáticamente contra Docker, lo poblamos con integridad referencial y migramos sus datos y consultas a MongoDB, Apache Cassandra y Neo4j.">
+      <div class="kicker">Proyecto Final · Persistencia Políglota</div>
+      <h1>Orquestador Políglota con Agentes de IA</h1>
+      <p class="lead">
+        De un script SQL con errores hasta 4 paradigmas de bases de datos sincronizados en Docker:
+        <strong>Relacional</strong>, <strong>Documental</strong>, <strong>Columnar</strong> y <strong>Grafos</strong>.
+      </p>
+      <div class="badges">
+        <span class="badge highlight">Python + Tkinter</span>
+        <span class="badge highlight">Gemini 3.5 Flash Lite</span>
+        <span class="badge">sqlglot</span>
+        <span class="badge">Docker Compose (5 motores)</span>
+        <span class="badge">PostgreSQL · MySQL</span>
+        <span class="badge">MongoDB · Cassandra · Neo4j</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide" data-notes="[0:25 - 0:55] ¿Por qué persistencia políglota? Ningún motor resuelve todo de forma óptima. El mundo relacional nos da transacciones ACID e integridad referencial; MongoDB nos da flexibilidad documental para jerarquías 1:N; Cassandra escala lecturas masivas sin JOINs mediante diseño orientado a consultas; y Neo4j brilla explorando relaciones complejas en grafos. Nuestros agentes automatizan todo ese puente.">
+      <div class="kicker">Motivación</div>
+      <h2>Un solo origen SQL, cuatro fortalezas NoSQL</h2>
+      <div class="grid-4">
+        <div class="card">
+          <h3><span class="tag">SQL</span> PostgreSQL / MySQL</h3>
+          <p>Fuente de verdad transaccional (ACID), validación DDL con <code>ROLLBACK</code> y catálogo real en <code>information_schema</code>.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag ok">Documental</span> MongoDB</h3>
+          <p>Elimina <code>JOIN</code>s costosos embebiendo relaciones <code>1:N</code> fuertes y referenciando entidades <code>N:M</code>.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag warn">Columnar</span> Cassandra</h3>
+          <p>Modelo <em>query-driven</em> desnormalizado, sin <code>JOIN</code> ni FK, optimizado por <code>partition key</code> y clustering.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag pink">Grafos</span> Neo4j</h3>
+          <p>Entidades como nodos y llaves foráneas o tablas puente como relaciones dirigidas consultables en Cypher.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide" data-notes="[0:55 - 1:25] En la arquitectura aplicamos separación estricta por capas: la interfaz en Tkinter (ui/) nunca bloquea la ventana porque corre en hilos secundarios; core/ hace el análisis determinista con sqlglot y el ordenamiento topológico de Kahn; db/ encapsula las conexiones reales a los 5 contenedores Docker; y agents/ orquesta a Gemini manteniendo la GEMINI_API_KEY segura dentro de .env.">
+      <div class="kicker">Arquitectura y Seguridad</div>
+      <h2>Diseño modular por capas sobre Docker</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Capas del Proyecto</h3>
+          <ul>
+            <li><code>ui/</code> — Interfaz Tkinter responsiva con hilos (<code>threading</code>) y visor de auditoría.</li>
+            <li><code>agents/</code> — Agentes Gemini (autocorrección, poblado, Mongo, Cassandra, Neo4j) + orquestador por fases.</li>
+            <li><code>core/</code> — Limpieza léxica, detección ponderada, parser <code>DELIMITER</code> / <code>$$</code> y orden topológico (Kahn).</li>
+            <li><code>db/</code> — Conectores reales contra los 5 contenedores Docker.</li>
+            <li><code>config/</code> — Variables de entorno y patrones SQL ponderados.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Infraestructura y Buenas Prácticas</h3>
+          <ul>
+            <li><strong>1 único</strong> <code>docker-compose.yml</code> reproducible con <em>healthchecks</em>.</li>
+            <li><strong>Cero secretos en código:</strong> clave en <code>.env</code> excluido en <code>.gitignore</code> y plantilla limpia <code>.env.example</code>.</li>
+            <li><strong>Validación real:</strong> pruebas en PostgreSQL con <code>ROLLBACK</code> y en MySQL con base temporal <code>sandbox_check</code>.</li>
+            <li><strong>Compatibilidad Windows:</strong> <code>cqlsh</code> ejecutado en UTF-8 directo sobre el contenedor Cassandra.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide" data-notes="[1:25 - 2:00] El corazón del sistema es un pipeline de 6 fases secuenciales (que también pueden lanzarse una por una desde la interfaz). Primero detectamos el dialecto limpiando comentarios y cadenas; luego validamos sintaxis y Docker corrigiendo iterativamente; materializamos e inspeccionamos information_schema; poblamos exactamente N registros en orden topológico; y finalmente migramos y ejecutamos consultas equivalentes en MongoDB, Cassandra y Neo4j.">
+      <div class="kicker">Flujo Multi-Agente</div>
+      <h2>Las 6 Fases del Pipeline</h2>
+      <div class="phases">
+        <div class="phase-box">
+          <div class="phase-num">Fase 1</div>
+          <h4>Detección y Autocorrección</h4>
+          <p>Patrones ponderados + <code>sqlglot</code> + ejecución real en Docker con ciclo iterativo de reparación en Gemini.</p>
+        </div>
+        <div class="phase-box">
+          <div class="phase-num">Fase 2</div>
+          <h4>Materialización e Inspección</h4>
+          <p>Aplica DDL/rutinas y consulta <code>information_schema</code> para descubrir tablas, tipos, PK, FK y procedimientos.</p>
+        </div>
+        <div class="phase-box">
+          <div class="phase-num">Fase 3</div>
+          <h4>Poblado Topológico</h4>
+          <p>Inserta tablas padre antes que hijo, verifica <code>COUNT(*) == N</code> exacto y corrige violaciones de restricciones.</p>
+        </div>
+        <div class="phase-box">
+          <div class="phase-num">Fase 4</div>
+          <h4>Migración MongoDB</h4>
+          <p>Decide qué embeber (<code>1:N</code>) y qué referenciar (<code>N:M</code>), inserta documentos y traduce SQL a <code>aggregate</code>.</p>
+        </div>
+        <div class="phase-box">
+          <div class="phase-num">Fase 5</div>
+          <h4>Migración Cassandra</h4>
+          <p>Diseña tablas CQL desnormalizadas con <code>partition key</code> válida y ejecuta <code>cqlsh</code> en Docker.</p>
+        </div>
+        <div class="phase-box">
+          <div class="phase-num">Fase 6</div>
+          <h4>Migración Neo4j</h4>
+          <p>Crea nodos, relaciones dirigidas y consultas Cypher equivalentes listas para ver en Neo4j Browser.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide" data-notes="[2:00 - 3:45] (PASA A LA DEMO EN VIVO) Aquí minimizamos la presentación y mostramos: 1) Botón 'Verificar Docker' en verde; 2) Carga de un script de ejemplos_sql/ con errores intencionales; 3) Selección del número de registros (por ejemplo 5); 4) Clic en 'Ejecutar Pipeline Completo'; 5) Pestaña 1 con dialecto y PK/FK de information_schema; 6) Pestaña 2 comparando Original vs Corregido; 7) Pestañas 3, 4 y 5 + verificación visual rápida en Neo4j Browser (localhost:7474).">
+      <div class="kicker">Demostración en Vivo</div>
+      <h2>Guía rápida durante la grabación (1 min 45 s)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Paso a Paso en la Aplicación</h3>
+          <ul>
+            <li><strong>1.</strong> Mostrar contenedores activos (<code>docker compose ps</code>) o botón <strong>Verificar Docker</strong>.</li>
+            <li><strong>2.</strong> Cargar <code>tienda_postgres_errores.sql</code> (o <code>clinica_mysql_errores.sql</code>).</li>
+            <li><strong>3.</strong> Elegir <strong>5 registros por tabla</strong> y presionar <strong>Ejecutar Pipeline Completo</strong>.</li>
+            <li><strong>4.</strong> Enseñar la consola en vivo mientras la barra de progreso avanza sin congelarse.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Verificación de Resultados</h3>
+          <ul>
+            <li><strong>Auditoría:</strong> puntaje MySQL vs PostgreSQL, patrones y PK/FK reales.</li>
+            <li><strong>SQL:</strong> comparativa <em>Original vs Corregido</em> y resultados de <code>SELECT</code> / <code>CALL</code>.</li>
+            <li><strong>NoSQL:</strong> justificación + consultas equivalentes en MongoDB, Cassandra y Neo4j.</li>
+            <li><strong>Extra visual:</strong> abrir <code>http://localhost:7474</code> y mostrar el grafo generado.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide" data-notes="[3:45 - 4:15] De regreso a las diapositivas, resumimos el criterio técnico de modelado que justifica cada agente: en MongoDB agrupamos detalles dependientes dentro del documento padre; en Cassandra diseñamos una tabla por consulta clave evitando ALLOW FILTERING siempre que es posible; y en Neo4j convertimos las tablas puente N:M en aristas directas con propiedades.">
+      <div class="kicker">Criterio Técnico</div>
+      <h2>¿Cómo modela cada Agente el mismo dominio?</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Paradigma / Motor</th>
+            <th>Estrategia de Modelado</th>
+            <th>Manejo de Relaciones</th>
+            <th>Consultas Equivalentes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Relacional</strong> (PG / MySQL)</td>
+            <td>Esquema normalizado (3FN) con restricciones estrictas</td>
+            <td>Llaves primarias (PK) y foráneas (FK) en orden topológico</td>
+            <td><code>SELECT ... JOIN</code> y procedimientos (<code>CALL</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>Documental</strong> (MongoDB)</td>
+            <td>Orientado a agregados de negocio</td>
+            <td>Embebido en <code>1:N</code> fuertes · Referencia por ID en <code>N:M</code></td>
+            <td>Pipelines de agregación (<code>$match</code>, <code>$unwind</code>, <code>$lookup</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>Columnar</strong> (Cassandra)</td>
+            <td>Desnormalizado y orientado a consultas (<em>query-driven</em>)</td>
+            <td>Sin <code>JOIN</code> ni FK; datos pre-unidos por clave de partición</td>
+            <td><code>SELECT</code> CQL filtrando por <code>partition key</code></td>
+          </tr>
+          <tr>
+            <td><strong>Grafos</strong> (Neo4j)</td>
+            <td>Modelo de nodos etiquetados y aristas con propiedades</td>
+            <td>FKs y tablas puente transformadas en relaciones <code>[:TIPO]</code></td>
+            <td>Patrones Cypher (<code>MATCH (a)-[r]-&gt;(b) RETURN ...</code>)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide" data-notes="[4:15 - 4:40] En conclusión, logramos un orquestador políglota reproducible, seguro y modular que valida realmente contra Docker, repara errores de sintaxis y traduce tanto datos como consultas a tres paradigmas NoSQL distintos. Muchas gracias, quedamos atentos a la prueba en vivo con el script del docente.">
+      <div class="kicker">Cierre</div>
+      <h2>Conclusiones y Lista para Sustentación</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3><span class="tag ok">Validado</span> Calidad Técnica</h3>
+          <p>Detección estricta sin falsos positivos en comentarios, validación real con <code>ROLLBACK</code> y verificación de volumen exacto.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag">Seguro</span> Arquitectura Limpia</h3>
+          <p>Separación clara de UI, agentes, análisis y BD; credenciales protegidas en <code>.env</code> y entorno Docker reproducible.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag pink">En Vivo</span> Listo para el Reto</h3>
+          <p>Preparado para recibir cualquier script inédito MySQL o PostgreSQL durante la sustentación final.</p>
+        </div>
+      </div>
+      <p class="lead" style="margin-top: 26px; font-size: 17px;">
+        ¡Gracias! — Proyecto disponible en el repositorio Git junto al informe técnico y batería de pruebas <code>ejemplos_sql/</code>.
+      </p>
+    </section>
+  </main>
+
+  <div class="notes-drawer" id="notesDrawer">
+    <div class="notes-title">Guion sugerido para el video</div>
+    <p id="notesText"></p>
+  </div>
+
+  <footer class="bottombar">
+    <div>
+      <button class="btn" onclick="prevSlide()">← Anterior</button>
+      <button class="btn" onclick="nextSlide()">Siguiente →</button>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div id="slideCounter">Diapositiva 1 / 7</div>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const notesDrawer = document.getElementById("notesDrawer");
+    const notesText = document.getElementById("notesText");
+    const slideCounter = document.getElementById("slideCounter");
+    const progressFill = document.getElementById("progressFill");
+    const btnNotes = document.getElementById("btnNotes");
+    const btnTimer = document.getElementById("btnTimer");
+    const timerDisplay = document.getElementById("timerDisplay");
+
+    let idx = 0;
+    let timerRunning = false;
+    let seconds = 0;
+    let timerId = null;
+
+    function render() {
+      slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+      slideCounter.textContent = `Diapositiva ${idx + 1} / ${slides.length}`;
+      progressFill.style.width = `${((idx + 1) / slides.length) * 100}%`;
+      notesText.textContent = slides[idx].dataset.notes || "";
+    }
+
+    function nextSlide() {
+      if (idx < slides.length - 1) { idx++; render(); }
+    }
+
+    function prevSlide() {
+      if (idx > 0) { idx--; render(); }
+    }
+
+    function toggleNotes() {
+      notesDrawer.classList.toggle("visible");
+      btnNotes.classList.toggle("active", notesDrawer.classList.contains("visible"));
+    }
+
+    function toggleTimer() {
+      timerRunning = !timerRunning;
+      btnTimer.classList.toggle("active", timerRunning);
+      btnTimer.textContent = timerRunning ? "⏸ Pausar (T)" : "▶ Cronómetro (T)";
+      if (timerRunning) {
+        timerId = setInterval(() => {
+          seconds++;
+          const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+          const s = String(seconds % 60).padStart(2, "0");
+          timerDisplay.textContent = `${m}:${s} / 04:30`;
+          timerDisplay.style.color = seconds > 300 ? "#f87171" : seconds >= 180 ? "#fbbf24" : "#34d399";
+        }, 1000);
+      } else {
+        clearInterval(timerId);
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key.toLowerCase() === "n") {
+        toggleNotes();
+      } else if (e.key.toLowerCase() === "t") {
+        toggleTimer();
+      } else if (e.key.toLowerCase() === "f") {
+        toggleFullscreen();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
